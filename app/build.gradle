@@ -8,8 +8,8 @@ android {
         applicationId 'com.arafat.sleepnever'
         minSdk 34
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger() + 1)
+        versionName '1.1'
     }
 
     signingConfigs {
