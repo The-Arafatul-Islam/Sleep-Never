@@ -1,8 +1,6 @@
 name: Build APK
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -31,9 +29,16 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
           export KEY_ALIAS=$(keytool -list -v -keystore app/release.keystore -storepass:env KEY_PASSWORD | grep -m1 'Alias name:' | sed 's/Alias name: //')
           gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk SleepNever.apk
+          VERSION=$(grep -oP "versionName '\K[^']+" app/build.gradle)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "SleepNever-$VERSION.apk"
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ github.run_number }}" SleepNever.apk --title "Sleep Never v${{ github.run_number }}" --notes "Automated build"
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "SleepNever-$VERSION.apk" --clobber
+          else
+            gh release create "v$VERSION" "SleepNever-$VERSION.apk" --title "Sleep Never $VERSION" --notes "Sleep Never $VERSION"
+          fi
